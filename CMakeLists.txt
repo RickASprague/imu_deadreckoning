@@ -19,15 +19,15 @@
 #
 #  Configure + build:
 #     cmake -S . -B build -G Ninja
-#     cmake --build build                 # everything enabled below
-#     cmake --build build --target julia_proto
-#     cmake --build build --target sensorlogger
-#     cmake --build build --target install-apk   # adb install -r (opt-in)
+#     cmake --build build --target experiments.imu_deadreckoning   # everything enabled below
+#     cmake --build build --target experiments.imu_deadreckoning.julia_proto
+#     cmake --build build --target experiments.imu_deadreckoning.sensorlogger
+#     cmake --build build --target experiments.imu_deadreckoning.install_apk # adb install -r (opt-in)
 # ============================================================================
 
 cmake_minimum_required(VERSION 3.20)
 
-project(imu_deadreckoning
+project(experiments.imu_deadreckoning
         VERSION      0.1.0
         DESCRIPTION  "Android IMU -> UDP -> Julia 3-D viewer; strapdown dead reckoning"
         LANGUAGES    NONE)
@@ -84,7 +84,7 @@ if(IMU_BUILD_JULIA_PROTO)
         COMMENT "Generating Julia protobuf bindings -> SensorLoggerViewer/proto_gen/"
         VERBATIM)
 
-    add_custom_target(julia_proto ALL DEPENDS "${_julia_proto_stamp}")
+    add_custom_target(experiments.imu_deadreckoning.julia_proto DEPENDS "${_julia_proto_stamp}")
 endif()
 
 # ============================================================================
@@ -125,7 +125,7 @@ if(IMU_BUILD_ANDROID)
         COMMENT "Assembling SensorLogger ${IMU_ANDROID_VARIANT} APK (Gradle)"
         VERBATIM USES_TERMINAL)
 
-    add_custom_target(sensorlogger ALL DEPENDS "${_apk}")
+    add_custom_target(experiments.imu_deadreckoning.sensorlogger DEPENDS "${_apk}")
 
     # ---- install-apk: flash the built APK to an attached device via adb -----
     # adb usually isn't on PATH — it lives in the SDK's platform-tools/. Derive
@@ -152,13 +152,13 @@ if(IMU_BUILD_ANDROID)
     # Always define the target. If adb still wasn't found, fail at *build* time
     # with a clear message instead of silently not existing.
     if(ADB_EXECUTABLE)
-        add_custom_target(install-apk
+        add_custom_target(experiments.imu_deadreckoning.install_apk
             COMMAND "${ADB_EXECUTABLE}" install -r "${_apk}"
             DEPENDS "${_apk}"
             COMMENT "adb install -r ${_apk}"
             VERBATIM USES_TERMINAL)
     else()
-        add_custom_target(install-apk
+        add_custom_target(experiments.imu_deadreckoning.install_apk
             COMMAND ${CMAKE_COMMAND} -E false
             COMMENT "install-apk: 'adb' not found. Add <sdk>/platform-tools to PATH "
                     "or set ANDROID_HOME, then reconfigure."
@@ -184,3 +184,12 @@ else()
     message(STATUS "  sensorlogger  OFF")
 endif()
 message(STATUS "")
+
+# Umbrella target: nothing above is ALL, so a bare build (or the master's bare ninja) leaves Gradle and Julia alone.
+add_custom_target(experiments.imu_deadreckoning)
+if(IMU_BUILD_JULIA_PROTO)
+    add_dependencies(experiments.imu_deadreckoning experiments.imu_deadreckoning.julia_proto)
+endif()
+if(IMU_BUILD_ANDROID)
+    add_dependencies(experiments.imu_deadreckoning experiments.imu_deadreckoning.sensorlogger)
+endif()

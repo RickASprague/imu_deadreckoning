@@ -206,10 +206,10 @@ when those change.
 
 ```bash
 cmake -S . -B build -G Ninja
-cmake --build build                          # both: julia_proto + sensorlogger
-cmake --build build --target julia_proto     # just the Julia bindings
-cmake --build build --target sensorlogger    # just the Android APK
-cmake --build build --target install-apk     # adb install -r  (opt-in)
+cmake --build build --target experiments.imu_deadreckoning   # both: julia_proto + sensorlogger
+cmake --build build --target experiments.imu_deadreckoning.julia_proto # just the Julia bindings
+cmake --build build --target experiments.imu_deadreckoning.sensorlogger # just the Android APK
+cmake --build build --target experiments.imu_deadreckoning.install_apk # adb install -r  (opt-in)
 ```
 
 Useful configure options:
